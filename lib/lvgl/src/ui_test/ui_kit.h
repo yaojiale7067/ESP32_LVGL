@@ -37,7 +37,7 @@ extern "C" {
 #define UIK_C_SURFACE    0x262626   // 面板 / 卡片 / 输入框
 #define UIK_C_SURFACE_HI 0x333333   // 按下态、列表选中底
 #define UIK_C_SUNKEN     0x0F0F0F   // 凹陷：终端 / 接收区底色
-#define UIK_C_BORDER     0x592E96   // 分隔线 / 面板描边（暗紫色）
+#define UIK_C_BORDER     0x1B1B1B   // 边框
 #define UIK_C_DARK       UIK_C_SUNKEN   // 旧名，保留兼容
 
 // ---------------- 语义色 ----------------

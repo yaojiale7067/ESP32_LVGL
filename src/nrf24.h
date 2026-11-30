@@ -10,15 +10,7 @@
 extern "C" {
 #endif
 
-// 接线：nRF24 -> ESP32-S3
-// GND  -> GND
-// VCC  -> 3V3（仅 3.3V）
-// CE   -> GPIO14
-// CSN  -> GPIO15
-// SCK  -> GPIO16
-// MOSI -> GPIO18
-// MISO -> GPIO17
-// IRQ  -> 不接
+
 #define NRF_PIN_CE    14
 #define NRF_PIN_CSN   15
 #define NRF_PIN_SCK   16
