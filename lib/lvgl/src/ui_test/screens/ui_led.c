@@ -133,7 +133,7 @@ void ui_led_screen_init(void)
     ui_led = uik_screen_init();
 
     // ---- 顶栏 ----
-    uik_topbar(ui_led, "LED Strip", NULL, back_btn_ui_cb, NULL,
+    uik_topbar(ui_led, "", NULL, back_btn_ui_cb, NULL,
                &ui_led_back_btn, NULL);
 
     // ---- 控制卡片 ----

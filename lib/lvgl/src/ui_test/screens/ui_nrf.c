@@ -24,7 +24,7 @@ static lv_obj_t *   nrf_btn_spec = NULL;
 static lv_obj_t *   nrf_canvas   = NULL;
 static lv_color_t * nrf_cbuf     = NULL;
 static uint8_t *    nrf_plane    = NULL;   // 活动度数据面（W*H），与画布分开
-static uint8_t      nrf_colpeak[NRF_SPEC_W];
+static uint8_t      nrf_colpeak[320];   // 固定上限：宽度现在是运行时值（横屏 312 / 竖屏 232）
 static bool         nrf_spectrum = false;
 static bool         nrf_spec_filled = false;   // 首屏是否已用整屏填充
 
@@ -228,7 +228,7 @@ void ui_nrf_screen_init(void)
     ui_nrf = uik_screen_init();
     nrf_build_clut();
 
-    uik_topbar(ui_nrf, "nRF24", LV_SYMBOL_PLAY " Scan",
+    uik_topbar(ui_nrf, "", LV_SYMBOL_PLAY " Scan",
                back_btn_ui_cb, run_btn_ui_cb, &ui_nrf_back_btn, &ui_nrf_run_btn);
 
     // ---- 统计卡片 ----

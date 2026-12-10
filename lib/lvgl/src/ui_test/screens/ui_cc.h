@@ -22,8 +22,8 @@ extern "C" {
 #define CC_HDR_Y        (CC_CARD_Y + CC_CARD_H + 2)
 #define CC_HDR_H        20
 #define CC_SPEC_Y       (CC_HDR_Y + CC_HDR_H + 2)
-#define CC_SPEC_W       312
-#define CC_SPEC_H       100
+#define CC_SPEC_W       UIK_CONTENT_W   // 竖屏 232
+#define CC_SPEC_H       140
 #define CC_COL_W        75
 #define UI_CC_STEPS     128
 #define UI_CC_MAX_ROWS  8

@@ -48,7 +48,7 @@ static lv_obj_t * relay_state_dot = NULL;   // 状态卡片标题旁的小圆点
 #define RL_INFO_CW  (UIK_CONTENT_W - 10)    // 302
 
 // 大开关尺寸
-#define RL_SW_W     96
+#define RL_SW_W     80      // 竖屏：卡宽 232，96 会和大字挤在一起
 #define RL_SW_H     48
 
 // ---------------------------------------------------------------------------
@@ -97,7 +97,7 @@ void ui_relay_screen_init(void)
     ui_relay = uik_screen_init();
 
     // ---- 顶栏 ----
-    uik_topbar(ui_relay, "Relay Control", NULL, back_btn_ui_cb, NULL,
+    uik_topbar(ui_relay, "", NULL, back_btn_ui_cb, NULL,
                &ui_relay_back_btn, NULL);
 
     // ---- 状态卡片 ----
@@ -114,11 +114,11 @@ void ui_relay_screen_init(void)
     ui_relay_state_lbl = uik_label(relay_card, "OFF", 0, 0, UIK_C_TEXT_DIM,
                                    UIK_FONT_NUM, LV_TEXT_ALIGN_LEFT);
     // 40pt 字号行高约 44；放在剩余带（19..106，中心 62）里略偏下
-    lv_obj_align(ui_relay_state_lbl, LV_ALIGN_LEFT_MID, 26, 14);
+    lv_obj_align(ui_relay_state_lbl, LV_ALIGN_LEFT_MID, 16, 14);
 
     ui_relay_sw = lv_switch_create(relay_card);
     lv_obj_set_size(ui_relay_sw, RL_SW_W, RL_SW_H);
-    lv_obj_align(ui_relay_sw, LV_ALIGN_RIGHT_MID, -22, 14);
+    lv_obj_align(ui_relay_sw, LV_ALIGN_RIGHT_MID, -12, 14);
     lv_obj_add_event_cb(ui_relay_sw, switch_value_cb, LV_EVENT_VALUE_CHANGED, NULL);
     // 开关配色跟 ui_kit：轨道关=中性灰，开=成功绿，旋钮=亮白
     lv_obj_set_style_bg_color(ui_relay_sw, lv_color_hex(UIK_C_NEUTRAL), LV_PART_MAIN);

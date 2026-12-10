@@ -10,8 +10,13 @@ extern "C" {
 #include "lvgl.h"
 
 // ---------------- 尺寸常量 ----------------
-#define UIK_W            320
-#define UIK_H            240
+// 屏幕几何：横竖屏运行时可变。显示初始化后调用 uik_set_geometry() 设置。
+extern int uik_w;
+extern int uik_h;
+void uik_set_geometry(int w, int h);
+
+#define UIK_W            (uik_w)
+#define UIK_H            (uik_h)
 #define UIK_PANEL_GAP    4
 #define UIK_PAD          UIK_PANEL_GAP
 #define UIK_LEFT         UIK_PAD                        // 4：左边界

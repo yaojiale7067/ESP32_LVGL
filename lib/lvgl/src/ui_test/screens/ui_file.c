@@ -101,7 +101,7 @@ static lv_obj_t * make_mode_btn(lv_obj_t * parent, int x, const char * text)
 
     lv_obj_t * l = lv_label_create(b);
     lv_label_set_text(l, text);
-    lv_obj_set_style_text_font(l, UIK_FONT_BODY, LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(l, UIK_FONT_HINT, LV_STATE_DEFAULT);   // 竖屏四等分只有 55px，用 10pt
     lv_obj_set_style_text_color(l, lv_color_hex(UIK_C_TEXT_DIM), LV_STATE_DEFAULT);
     lv_obj_center(l);
     return b;
@@ -140,7 +140,7 @@ void ui_file_screen_init(void)
 
     // ---- 顶栏：返回 + 标题 + 刷新 ----
     // 刷新按钮保持主色（它是这一屏最常用的动作），但补上按下反馈。
-    uik_topbar(ui_file, "File Manager", LV_SYMBOL_REFRESH, back_cb, NULL,
+    uik_topbar(ui_file, "", LV_SYMBOL_REFRESH, back_cb, NULL,
                &ui_Button4, &ui_refresh_btn);
     if (ui_refresh_btn != NULL) uik_btn_states(ui_refresh_btn, UIK_C_PRIMARY);
     if (ui_Button4 != NULL) ui_Label6 = lv_obj_get_child(ui_Button4, 0);
@@ -161,8 +161,13 @@ void ui_file_screen_init(void)
 
     // 第四个位置："新建"：绿色，和模式按钮区分开
     x += F_MODE_W + GAP;
-    ui_newfile_btn = uik_btn(ui_file, LV_SYMBOL_PLUS " New",
+    ui_newfile_btn = uik_btn(ui_file, LV_SYMBOL_PLUS "New",
                              x, F_BAR_Y, F_MODE_W, F_BAR_H, UIK_C_SUCCESS);
+    // 竖屏下这个按钮只有 55px 宽，标签改 10pt 才不会被裁
+    if (lv_obj_get_child_cnt(ui_newfile_btn) > 0) {
+        lv_obj_set_style_text_font(lv_obj_get_child(ui_newfile_btn, 0),
+                                   UIK_FONT_HINT, LV_STATE_DEFAULT);
+    }
     lv_obj_add_event_cb(ui_newfile_btn, newfile_cb, LV_EVENT_CLICKED, NULL);
 
     // ---- 路径行 ----

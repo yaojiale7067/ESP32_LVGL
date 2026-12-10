@@ -25,8 +25,8 @@ extern "C" {
 #define NRF_LIST_H      100
 #define NRF_COL_W       75
 
-#define NRF_SPEC_W      312
-#define NRF_SPEC_H      100
+#define NRF_SPEC_W      UIK_CONTENT_W   // 竖屏 232
+#define NRF_SPEC_H      140
 #define UI_NRF_CH_NUM   126        // RF_CH 0..125
 
 #define UI_NRF_MAX_ROWS 8

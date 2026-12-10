@@ -1,0 +1,18 @@
+Dependencies for Project 'gpio_driver', Target 'gpio_driver': (DO NOT MODIFY !)
+CompilerVersion: 6240000::V6.24::ARMCLANG
+F (startup_stm32f103xb.s)(0x6B152B2C)(--cpu Cortex-M3 -g --pd "__MICROLIB SETA 1" --diag_suppress=A1950W-ID:\mdk\keilpack\Keil\STM32F1xx_DFP\2.4.1\Device\Include--pd "__UVISION_VERSION SETA 543"--pd "STM32F10X_MD SETA 1"--list .\listings\startup_stm32f103xb.lst--xref -o .\objects\startup_stm32f103xb.o--depend .\objects\startup_stm32f103xb.d)
+F (..\Core\Src\main.c)(0x6B152B19)(-xc -std=c99 --target=arm-arm-none-eabi -mcpu=cortex-m3 -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-D__MICROLIB -gdwarf-4 -O0 -ffunction-sections -Wall -Wextra -Wno-packed -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../Core/Inc-ID:/mdk/keilpack/Keil/STM32F1xx_DFP/2.4.1/Device/Include-D__UVISION_VERSION="543" -DSTM32F10X_MD -DSTM32F103xB-o ./objects/main.o -MMD)
+I (..\Core\Inc\stm32f103_regs.h)(0x6B152AFE)
+I (..\Core\Inc\gpio_map.h)(0x6B15299C)
+I (..\Core\Inc\usart3.h)(0x6B152995)
+I (..\Core\Inc\keys.h)(0x6B1525E5)
+F (..\Core\Src\gpio_map.c)(0x6B152ACC)(-xc -std=c99 --target=arm-arm-none-eabi -mcpu=cortex-m3 -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-D__MICROLIB -gdwarf-4 -O0 -ffunction-sections -Wall -Wextra -Wno-packed -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../Core/Inc-ID:/mdk/keilpack/Keil/STM32F1xx_DFP/2.4.1/Device/Include-D__UVISION_VERSION="543" -DSTM32F10X_MD -DSTM32F103xB-o ./objects/gpio_map.o -MMD)
+I (..\Core\Inc\gpio_map.h)(0x6B15299C)
+I (..\Core\Inc\stm32f103_regs.h)(0x6B152AFE)
+F (..\Core\Src\usart3.c)(0x6B152ACC)(-xc -std=c99 --target=arm-arm-none-eabi -mcpu=cortex-m3 -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-D__MICROLIB -gdwarf-4 -O0 -ffunction-sections -Wall -Wextra -Wno-packed -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../Core/Inc-ID:/mdk/keilpack/Keil/STM32F1xx_DFP/2.4.1/Device/Include-D__UVISION_VERSION="543" -DSTM32F10X_MD -DSTM32F103xB-o ./objects/usart3.o -MMD)
+I (..\Core\Inc\usart3.h)(0x6B152995)
+I (..\Core\Inc\stm32f103_regs.h)(0x6B152AFE)
+F (..\Core\Src\keys.c)(0x6B152ACC)(-xc -std=c99 --target=arm-arm-none-eabi -mcpu=cortex-m3 -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-D__MICROLIB -gdwarf-4 -O0 -ffunction-sections -Wall -Wextra -Wno-packed -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../Core/Inc-ID:/mdk/keilpack/Keil/STM32F1xx_DFP/2.4.1/Device/Include-D__UVISION_VERSION="543" -DSTM32F10X_MD -DSTM32F103xB-o ./objects/keys.o -MMD)
+I (..\Core\Inc\keys.h)(0x6B1525E5)
+I (..\Core\Inc\stm32f103_regs.h)(0x6B152AFE)
+I (..\Core\Inc\usart3.h)(0x6B152995)

@@ -8,6 +8,7 @@
 #include <esp_heap_caps.h>
 
 #include "touch.h"      // touch_init / touch_touched / touch_has_signal / touch_last_x/y
+#include "ui_test/ui_kit.h"   // uik_set_geometry：横竖屏切换时同步 UI 几何
 
 // TFT 与 SD 共用 HSPI（只有 CS 不同：TFT=10、SD=4），两份独立的 SPIClass(HSPI)
 // 不会互相保护，必须靠这把递归锁串行化（SD 路径存在嵌套加锁）。
@@ -21,19 +22,27 @@ static TFT_eSPI my_lcd = TFT_eSPI();
 
 // 缓冲高度 = DISP_H / DISP_BUF_DIV。实测 1/4 屏撕裂反而比整屏更严重，保持 1。
 #define DISP_BUF_DIV       1
-#define DISP_FULL_BUF_SIZE (DISP_W * (DISP_H / DISP_BUF_DIV))
-#define DISP_MIN_BUF_SIZE  (DISP_W * (DISP_H / 10))     // 无 PSRAM 时的退路
+#define DISP_FULL_BUF_SIZE (DISP_PIXELS / DISP_BUF_DIV)
+#define DISP_MIN_BUF_SIZE  (DISP_PIXELS / 10)           // 无 PSRAM 时的退路
 
 static lv_color_t*        s_buf1 = nullptr;
 static lv_color_t*        s_buf2 = nullptr;
 static lv_disp_draw_buf_t s_draw_buf;
 static lv_disp_drv_t      s_disp_drv;
 
+// 屏幕几何（运行时可变）：rotation 0 = 竖屏 240x320，1 = 横屏 320x240
+int g_disp_w = DISP_PORTRAIT_W;
+int g_disp_h = DISP_PORTRAIT_H;
+static uint8_t s_rotation = DISP_ROTATION;
+static bool    s_lvgl_ready = false;
+
+// 取向在 display_port.h 里硬编码（DISP_ROTATION），这里不再提供运行时切换。
+
+// 只改硬件与几何，不碰 LVGL（初始化阶段用）
 // 若把 LV_LOG_LEVEL 调成 TRACE，这里会把 LVGL 内部的每次内存分配都打到串口。
-#if LV_USE_LOG != 0 && LV_LOG_LEVEL < LV_LOG_LEVEL_NONE
+#if LV_USE_LOG != 0
 void disp_lv_log_cb(const char* buf) { Serial.printf("%s", buf); }
 #endif
-
 #ifndef DISP_FRAME_DIV
 #define DISP_FRAME_DIV   1       // 0=70Hz  1=35Hz  2=17.5Hz  3=8.8Hz
 #endif
@@ -113,6 +122,19 @@ static bool disp_alloc_buffers(size_t* out_size)
     return (s_buf1 != nullptr);
 }
 
+static void disp_apply_rotation(uint8_t rot)
+{
+    s_rotation = (rot == 1) ? 1 : 0;
+
+    my_lcd.setRotation(s_rotation);
+
+    g_disp_w = (s_rotation == 0) ? DISP_PORTRAIT_W : DISP_LANDSCAPE_W;
+    g_disp_h = (s_rotation == 0) ? DISP_PORTRAIT_H : DISP_LANDSCAPE_H;
+
+    uik_set_geometry(g_disp_w, g_disp_h);
+
+    touch_init(g_disp_w, g_disp_h, s_rotation);
+}
 void disp_port_init_all(void)
 {
     // 1. LCD 硬件
@@ -121,7 +143,7 @@ void disp_port_init_all(void)
     // 2. 面板扫描周期加倍，见文件顶部的推导。必须在 init 之后（init 会写 0xB1）。
     disp_program_frame_rate();
 
-    my_lcd.setRotation(1);              // 横屏 320x240
+    disp_apply_rotation(DISP_ROTATION);  // 朝向由 display_port.h 的 DISP_ROTATION 决定
     my_lcd.fillScreen(TFT_BLACK);
     my_lcd.setSwapBytes(true);
 
@@ -147,14 +169,15 @@ void disp_port_init_all(void)
 
     // 6. 注册显示驱动
     lv_disp_drv_init(&s_disp_drv);
-    s_disp_drv.hor_res  = DISP_W;
-    s_disp_drv.ver_res  = DISP_H;
+    s_disp_drv.hor_res  = (lv_coord_t)DISP_W;
+    s_disp_drv.ver_res  = (lv_coord_t)DISP_H;
     s_disp_drv.flush_cb = disp_flush_cb;
     s_disp_drv.draw_buf = &s_draw_buf;
     // 必须保持 0：让 LVGL 把无效区合并成尽量少的几次大块 flush，
     // 每帧只跨一次面板帧边界，缝的出现概率与宽度都最小。
     s_disp_drv.full_refresh = 0;
     lv_disp_drv_register(&s_disp_drv);
+    s_lvgl_ready = true;
 
     // 7. 注册输入设备
     static lv_indev_drv_t indev_drv;

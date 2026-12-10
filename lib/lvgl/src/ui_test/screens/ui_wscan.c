@@ -162,7 +162,7 @@ void ui_wscan_screen_init(void)
     ui_wscan = uik_screen_init();
 
     // ---- 顶栏 ----
-    uik_topbar(ui_wscan, "WiFi Channels", LV_SYMBOL_REFRESH " Scan",
+    uik_topbar(ui_wscan, "", LV_SYMBOL_REFRESH " Scan",
                back_btn_ui_cb, scan_btn_ui_cb, &ui_wscan_back_btn, &ui_wscan_scan_btn);
 
     // ---- 汇总行 ----

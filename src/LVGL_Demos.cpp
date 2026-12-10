@@ -35,6 +35,8 @@
 #include "rf_monitor.h"                      // 被动监听数据层（只收不发）
 #include "nrf24.h"                           // nRF24L01+ 嗅探数据层（只收不发）
 #include "cc1101.h"                          // CC1101 Sub-GHz 扫频（真实 RSSI）
+#include "stm32_link.h"                      // 级联 STM32F103：按键上报 + GPIO 驱动
+#include "ui_test/ui_keys.h"                 // 语义按键分发
 #include "ui_test/screens/ui_cc.h"           // CC1101 扫频屏
 #if ENABLE_BLE
 #include "ui_test/screens/ui_ble.h"
@@ -1772,9 +1774,76 @@ static void relay_hw_init() {
 static void relay_set(bool on) {
     digitalWrite(RELAY_PIN, on ? RELAY_ACTIVE_LEVEL : ((RELAY_ACTIVE_LEVEL == HIGH) ? LOW : HIGH));
     relay_hw_on = on;
-    Serial.printf("[relay] GPIO%d -> %s\n", RELAY_PIN, on ? "ON" : "OFF");
+    //Serial.printf("[relay] GPIO%d -> %s\n", RELAY_PIN, on ? "ON" : "OFF");
     ui_relay_set_state(on);   // 屏没建时内部判 NULL，安全
 }
+
+// ============================================================================
+//  继电器周期输出（blink）：每 interval_ms 翻转一次，可随时开关
+//  串口：relay blink <ms> / relay blink off / relay blink status
+// ============================================================================
+static TaskHandle_t s_blink_task = NULL;
+static volatile bool     s_blink_run = false;
+static volatile uint32_t s_blink_ms = 500;
+static uint32_t          s_blink_count = 0;
+
+static void relay_blink_stop(void);
+static bool relay_blink_active(void);
+
+static void relay_blink_task(void* arg)
+{
+    (void)arg;
+    bool level = false;
+
+    while (s_blink_run) {
+        level = !level;
+        relay_set(level);
+        s_blink_count++;
+        vTaskDelay(pdMS_TO_TICKS(s_blink_ms ? s_blink_ms : 1));
+    }
+
+    s_blink_task = NULL;
+    vTaskDelete(NULL);
+}
+
+static bool relay_blink_start(uint32_t interval_ms)
+{
+    if (interval_ms < 1 || interval_ms > 600000) return false;
+
+    relay_blink_stop();                 // 已在跑就先停，按新周期重启
+    s_blink_ms = interval_ms;
+    s_blink_run = true;
+    s_blink_count = 0;
+
+    BaseType_t ok = xTaskCreatePinnedToCore(relay_blink_task, "relay_blink", 2560,
+                                            NULL, 2, &s_blink_task, 1);
+    if (ok != pdPASS) {
+        s_blink_run = false;
+        s_blink_task = NULL;
+        return false;
+    }
+    return true;
+}
+
+static void relay_blink_stop(void)
+{
+    if (!s_blink_run) return;
+
+    s_blink_run = false;
+
+    // 等任务自己退出（最多 ~1 个周期），超时再强制删
+    for (int i = 0; i < 50 && s_blink_task != NULL; i++) {
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+    if (s_blink_task != NULL) {
+        vTaskDelete(s_blink_task);
+        s_blink_task = NULL;
+    }
+
+    relay_set(false);                   // 停下来时保证回到 OFF
+}
+
+static bool relay_blink_active(void) { return s_blink_run; }
 
 extern "C" {
 
@@ -2638,6 +2707,67 @@ static String cli_path_arg(const String& original) {
     return a;
 }
 
+// 取参数原样（不强制补前导斜杠），供 cd 与相对路径解析使用
+static String cli_arg_raw(const String& original) {
+    String s = original;
+    s.trim();
+    if (s.startsWith("/")) s = s.substring(1);
+    int sp = s.indexOf(' ');
+    if (sp < 0) return String("");
+    String a = s.substring(sp + 1);
+    a.trim();
+    if (a.length() >= 2 && (a[0] == '"' || a[0] == '\'') && a[a.length() - 1] == a[0])
+        a = a.substring(1, a.length() - 1);
+    a.trim();
+    return a;
+}
+
+// 把参数解析成绝对路径：支持 . / .. / 相对路径，其余按当前目录拼接
+static String cli_resolve_path(const String& raw) {
+    String p = raw;
+    p.trim();
+    if (p.length() == 0) return current_path;
+
+    if (!p.startsWith("/")) {
+        if (current_path == "/") p = "/" + p;
+        else p = current_path + "/" + p;
+    }
+
+    // 逐段处理 . 和 ..
+    String out = "";
+    int i = 0;
+    while (i < (int)p.length()) {
+        while (i < (int)p.length() && p[i] == '/') i++;
+        int start = i;
+        while (i < (int)p.length() && p[i] != '/') i++;
+        String seg = p.substring(start, i);
+
+        if (seg.length() == 0 || seg == ".") continue;
+
+        if (seg == "..") {
+            int slash = out.lastIndexOf('/');
+            out = (slash <= 0) ? String("") : out.substring(0, slash);
+            continue;
+        }
+        out += "/" + seg;
+    }
+    return out.length() ? out : String("/");
+}
+
+// cd 用：判断路径存在且是目录
+static bool cli_is_dir(const String& path) {
+    bool ok = false;
+    SD_LOCK();
+    File d = SD.open(path.length() ? path : String("/"));
+    if (d) {
+        ok = d.isDirectory();
+        d.close();
+    }
+    SD_UNLOCK();
+    return ok;
+}
+
+
 // 目录项打印：name() 在不同 core 版本下有时带路径、有时只有基名，统一补全，
 // 这样 ls 的输出可以直接复制给 cat 用。
 static void cli_print_dir(const String& dir) {
@@ -2716,6 +2846,25 @@ void process_serial_command(const String& cmd_in) {
     if (cmd.startsWith("/")) cmd = cmd.substring(1);   // 兼容带斜杠的写法
     cmd.toLowerCase();
 
+    // STM32 级联串口的 "sio ..." 命令在这里消费掉
+    if (stm32_handle_command(cmd)) return;
+
+    // 物理按键：由 main.cpp 的 loop 任务投递进来，在 LVGL 任务里分发
+    if (cmd.startsWith("key ")) {
+        unsigned idx = 0, pressed = 0;
+        if (sscanf(cmd.c_str() + 4, "%u %u", &idx, &pressed) == 2) {
+            ui_keys_dispatch((uint8_t)idx, pressed != 0);
+
+            // ESC 兜底：任何非主菜单屏按 ESC 都回主菜单
+            // （若该屏自己已处理 ESC 并完成跳转，这里条件就不成立）
+            if (idx == 5 && pressed && ui_Screen1 != NULL && lv_scr_act() != ui_Screen1) {
+                _ui_screen_change(&ui_Screen1, LV_SCR_LOAD_ANIM_NONE, 0, 0,
+                                  &ui_Screen1_screen_init);
+            }
+        }
+        return;
+    }
+
     if (cmd == "dht11 profile start") {
         start_dht11_logging();
     }
@@ -2765,13 +2914,27 @@ void process_serial_command(const String& cmd_in) {
         cli_print_dir(current_path);
     }
     else if (cmd.startsWith("ls ")) {
-        String p = cli_path_arg(cmd_in);
+        String p = cli_resolve_path(cli_arg_raw(cmd_in));
         cli_print_dir(p.length() ? p : current_path);
     }
+    else if (cmd == "cd" || cmd.startsWith("cd ")) {
+        String raw = cli_arg_raw(cmd_in);
+        String target = (raw.length() == 0) ? String("/") : cli_resolve_path(raw);
+
+        if (!cli_is_dir(target)) {
+            Serial.printf("cd: no such directory: %s\n", target.c_str());
+        } else {
+            current_path = target;
+            Serial.printf("cwd: %s\n", current_path.c_str());
+        }
+    }
+    else if (cmd == "pwd") {
+        Serial.printf("cwd: %s\n", current_path.c_str());
+    }
     else if (cmd.startsWith("cat ")) {
-        String p = cli_path_arg(cmd_in);
+        String p = cli_resolve_path(cli_arg_raw(cmd_in));
         if (p.length() == 0) {
-            Serial.println("usage: cat /file.txt");
+            Serial.println("usage: cat <file>");
         } else {
             // 先 exists 再 open：直接 open 不存在的路径会在 VFS 里刷一行
             // "no permits for creation" 的红色错误，纯噪音。
@@ -2788,25 +2951,57 @@ void process_serial_command(const String& cmd_in) {
         }
     }
     else if (cmd.startsWith("stat ")) {
-        String p = cli_path_arg(cmd_in);
-        if (p.length() == 0) Serial.println("usage: stat /file.txt");
+        String p = cli_resolve_path(cli_arg_raw(cmd_in));
+        if (p.length() == 0) Serial.println("usage: stat <path>");
         else cli_file_stat(p);
     }
     else if (cmd.startsWith("rm ")) {
-        String p = cli_path_arg(cmd_in);
-        if (p.length() == 0) Serial.println("usage: rm /file.txt");
+        String p = cli_resolve_path(cli_arg_raw(cmd_in));
+        if (p.length() == 0) Serial.println("usage: rm <path>");
         else cli_file_rm(p);
     }
+    else if (cmd.startsWith("relay blink")) {
+        // relay blink <ms>  : 启动/改周期
+        // relay blink off   : 停止
+        // relay blink status: 查状态
+        String arg = cmd.substring(11);
+        arg.trim();
+
+        if (arg == "off" || arg == "stop" || arg == "0") {
+            relay_blink_stop();
+            Serial.println("relay blink: stopped");
+        } else if (arg == "status" || arg.length() == 0) {
+            Serial.printf("relay blink: %s, interval=%u ms, flips=%u\n",
+                          relay_blink_active() ? "running" : "idle",
+                          (unsigned)s_blink_ms, (unsigned)s_blink_count);
+        } else {
+            long ms = arg.toInt();
+            if (ms <= 0) {
+                Serial.println("usage: relay blink <1..600000 ms> | relay blink off | relay blink status");
+            } else if (!relay_blink_start((uint32_t)ms)) {
+                Serial.printf("relay blink: bad interval %ld ms\n", ms);
+            } else {
+                Serial.printf("relay blink: started, interval=%ld ms\n", ms);
+            }
+        }
+    }
     else if (cmd == "relay on") {
+        relay_blink_stop();          // 手动操作优先，先停周期输出
         relay_set(true);
     }
     else if (cmd == "relay off") {
+        relay_blink_stop();
         relay_set(false);
     }
     else if (cmd == "relay status") {
-        Serial.printf("relay: %s (GPIO%d, active-%s)\n",
+        Serial.printf("relay: %s (GPIO%d, active-%s)%s\n",
                       relay_hw_on ? "ON" : "OFF", RELAY_PIN,
-                      (RELAY_ACTIVE_LEVEL == HIGH) ? "HIGH" : "LOW");
+                      (RELAY_ACTIVE_LEVEL == HIGH) ? "HIGH" : "LOW",
+                      relay_blink_active() ? "  [blink running]" : "");
+        if (relay_blink_active()) {
+            Serial.printf("relay blink: interval=%u ms, flips=%u\n",
+                          (unsigned)s_blink_ms, (unsigned)s_blink_count);
+        }
     }
     // 灯带：和界面滑块共用 led_apply()，串口改了值，界面（如果开着）同步刷新。
     // ★ "led status" 必须先判：它也满足 startsWith("led ")，
@@ -3117,7 +3312,7 @@ void process_serial_command(const String& cmd_in) {
     else if (cmd == "help") {
         Serial.println("/dht11 profile start | stop | status");
         Serial.println("/chan scan | /chan");
-        Serial.println("relay on | relay off | relay status");
+        Serial.println("relay on | relay off | relay status | relay blink <ms> | relay blink off");
         Serial.println("led hue|bright|speed|count <n> | led status");
         Serial.println("rfmon start | stop | status | clear | dump");
         Serial.println("rfmon log on | off | status | tail");
@@ -3141,7 +3336,8 @@ void check_ui_controls() {
     Serial.printf("ui_Labeltemp: %p\n", (void*)ui_Labeltemp);
     Serial.printf("ui_Labelrh: %p\n", (void*)ui_Labelrh);
     Serial.printf("ui_file: %p\n", (void*)ui_file);
-    Serial.println("Commands: /dht11 profile start|stop|status, fetch, date, reboot, help");
+    Serial.println("Commands: ls [path] | cd <dir> | pwd | cat <file> | stat <path> | rm <path>");
+    Serial.println("          dht11 profile start|stop|status, fetch, date, reboot, help, sio <cmd>");
 }
 
 // 初始化 / 主循环

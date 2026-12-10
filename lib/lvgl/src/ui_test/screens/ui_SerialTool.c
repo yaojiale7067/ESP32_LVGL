@@ -147,7 +147,7 @@ void ui_SerialTool_screen_init(void)
     ui_SerialTool = uik_screen_init();
 
     // ---- 顶栏 ----
-    uik_topbar(ui_SerialTool, "Serial Tool", NULL, back_cb, NULL, &ui_Button6, NULL);
+    uik_topbar(ui_SerialTool, "", NULL, back_cb, NULL, &ui_Button6, NULL);
     if (ui_Button6 != NULL) ui_Label9 = lv_obj_get_child(ui_Button6, 0);
 
     // ---- 小节标题 ----

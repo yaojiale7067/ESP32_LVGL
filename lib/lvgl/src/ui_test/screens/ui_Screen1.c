@@ -30,6 +30,8 @@
 #include "ui_rfmon.h"    // ui_rfmon / ui_rfmon_screen_init
 #include "ui_nrf.h"      // ui_nrf / ui_nrf_screen_init
 #include "ui_cc.h"       // ui_cc / ui_cc_screen_init
+#include "ui_keys.h"     // ui_keys / ui_keys_screen_init
+#include "../ui_keys.h"  // 语义按键注册（ui_test/ui_keys.h）
 #if ENABLE_BLE
 #include "ui_ble.h"      // ui_ble / ble_set_prev_screen
 #endif
@@ -58,6 +60,8 @@ static lv_obj_t * ui_ButtonNrf = NULL;    // nRF24（2.4G 私有协议被动嗅�
 static lv_obj_t * ui_LabelNrf = NULL;
 static lv_obj_t * ui_ButtonCc = NULL;     // CC1101（Sub-GHz 扫频，真实 RSSI）
 static lv_obj_t * ui_LabelCc = NULL;
+static lv_obj_t * ui_ButtonKeys = NULL;   // Keypad / GPIO（STM32 级联）
+static lv_obj_t * ui_LabelKeys = NULL;
 static lv_obj_t * menu_cont = NULL;       // 可滚动菜单容器
 
 // ---- 菜单行的点击处理（统一用无动画切换，视觉上更干净）--------------------
@@ -106,6 +110,77 @@ static void go_cc_cb(lv_event_t * e)
 {
     (void)e;
     _ui_screen_change(&ui_cc, LV_SCR_LOAD_ANIM_NONE, 0, 0, &ui_cc_screen_init);
+}
+static void go_keys_cb(lv_event_t * e)
+{
+    (void)e;
+    _ui_screen_change(&ui_keys, LV_SCR_LOAD_ANIM_NONE, 0, 0, &ui_keys_screen_init);
+}
+
+// ---- 无触摸导航：上下选行，ENTER 进入 ----
+static int key_focus_count = 0;
+static int key_focus_index = 0;
+
+static void apply_menu_focus(void)
+{
+    if (menu_cont == NULL || !lv_obj_is_valid(menu_cont)) return;
+
+    lv_obj_t * focused = NULL;
+
+    for (int i = 0; i < key_focus_count; i++) {
+        lv_obj_t * row = lv_obj_get_child(menu_cont, i);
+        if (row == NULL || !lv_obj_is_valid(row)) continue;
+
+        bool on = (i == key_focus_index);
+        lv_obj_set_style_bg_color(row,
+            lv_color_hex(on ? UIK_C_SURFACE_HI : UIK_C_SURFACE), LV_STATE_DEFAULT);
+        lv_obj_set_style_border_color(row,
+            lv_color_hex(on ? UIK_C_PRIMARY : UIK_C_BORDER), LV_STATE_DEFAULT);
+
+        if (on) focused = row;
+    }
+
+    // 焦点行滚进可视区：菜单比一屏高，不滚动的话选中项会跑出屏幕
+    if (focused) {
+        lv_obj_scroll_to_view(focused, LV_ANIM_ON);
+    }
+}
+
+static void screen1_key_cb(ui_key_t key)
+{
+    // 不在主菜单时把按键让给通用导航（其它屏没写专用处理也能选控件）
+    if (lv_scr_act() != ui_Screen1) {
+        ui_keys_auto_nav(key);
+        return;
+    }
+
+    // 主菜单对象可能已被 SquareLine 的切屏逻辑删除，指针要重新校验
+    if (!lv_obj_is_valid(menu_cont)) {
+        menu_cont = NULL;
+        ui_Screen1 = NULL;
+        _ui_screen_change(&ui_Screen1, LV_SCR_LOAD_ANIM_NONE, 0, 0,
+                          &ui_Screen1_screen_init);
+        return;
+    }
+
+    if (menu_cont == NULL) return;
+
+    switch (key) {
+    case UI_KEY_UP:
+        if (key_focus_index > 0) { key_focus_index--; apply_menu_focus(); }
+        break;
+    case UI_KEY_DOWN:
+        if (key_focus_index + 1 < key_focus_count) { key_focus_index++; apply_menu_focus(); }
+        break;
+    case UI_KEY_ENTER:
+    case UI_KEY_RIGHT: {
+        lv_obj_t * row = lv_obj_get_child(menu_cont, key_focus_index);
+        if (row) lv_event_send(row, LV_EVENT_CLICKED, NULL);
+        break;
+    }
+    default:
+        break;
+    }
 }
 
 // 注意：本文件按 C 编译，**不能用 lambda**，回调必须是普通静态函数
@@ -259,6 +334,18 @@ void ui_Screen1_screen_init(void)
                                     LV_SYMBOL_WIFI, "CC1101 Sweep",
                                     UIK_ACCENT_CC, UIK_C_SURFACE,
                                     go_cc_cb, NULL, &ui_LabelCc);
+
+    // Keypad / GPIO —— STM32 级联：按键状态 + 从机 8 路输出
+    ui_ButtonKeys = uik_menu_row_icon(menu_cont, 0, 0, MENU_ROW_W, UIK_ROW_H,
+                                      LV_SYMBOL_KEYBOARD, "Keypad / GPIO",
+                                      UIK_ACCENT_SERIAL, UIK_C_SURFACE,
+                                      go_keys_cb, NULL, &ui_LabelKeys);
+
+    // 无触摸导航：注册按键处理，初始化焦点
+    key_focus_count = (int)lv_obj_get_child_cnt(menu_cont);
+    key_focus_index = 0;
+    ui_keys_set_handler(screen1_key_cb);
+    apply_menu_focus();
 
     uic_Screen1 = ui_Screen1;}
 

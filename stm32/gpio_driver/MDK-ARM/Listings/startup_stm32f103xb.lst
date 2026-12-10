@@ -1,0 +1,1042 @@
+
+
+
+ARM Macro Assembler    Page 1 
+
+
+    1 00000000         ;*******************************************************
+                       ***********************
+    2 00000000         ; startup_stm32f103xb.s - STM32F103C8T6 启动文件（A
+                       RM 汇编，Keil MDK v6 / armclang）
+    3 00000000         ;
+    4 00000000         ; 只做三件事：
+    5 00000000         ;   1. 定义中断向量表（必须和参考手册的 
+                       IRQn 顺序一致）
+    6 00000000         ;   2. 复位后把 .data 从 Flash 拷到 RAM、把 .bs
+                       s 清零，然后调 main
+    7 00000000         ;   3. 其余中断默认死循环，C 里定义同名�
+                       �数即可覆盖
+    8 00000000         ;*******************************************************
+                       ***********************
+    9 00000000         
+   10 00000000 00000800 
+                       Stack_Size
+                               EQU              0x00000800  ; 2KB 栈
+   11 00000000 00000200 
+                       Heap_Size
+                               EQU              0x00000200  ; 512B 堆（本工
+                                                            程不用 malloc）
+                                                            
+   12 00000000         
+   13 00000000                 AREA             STACK, NOINIT, READWRITE, ALIGN
+=3
+   14 00000000                 EXPORT           __initial_sp
+   15 00000000         Stack_Mem
+                               SPACE            Stack_Size
+   16 00000800         __initial_sp
+   17 00000800         
+   18 00000800                 AREA             HEAP, NOINIT, READWRITE, ALIGN=
+3
+   19 00000000                 EXPORT           __heap_base
+   20 00000000                 EXPORT           __heap_limit
+   21 00000000         __heap_base
+   22 00000000         Heap_Mem
+                               SPACE            Heap_Size
+   23 00000200         __heap_limit
+   24 00000200         
+   25 00000200                 PRESERVE8
+   26 00000200                 THUMB
+   27 00000200         
+   28 00000200         ; ---------------- 中断向量表 ----------------
+   29 00000200                 AREA             RESET, DATA, READONLY
+   30 00000000                 EXPORT           __Vectors
+   31 00000000                 EXPORT           __Vectors_End
+   32 00000000                 EXPORT           __Vectors_Size
+   33 00000000         
+   34 00000000 00000000 
+                       __Vectors
+                               DCD              __initial_sp ; 0  栈顶
+   35 00000004 00000000        DCD              Reset_Handler ; 1  复位
+   36 00000008 00000000        DCD              NMI_Handler ; 2
+   37 0000000C 00000000        DCD              HardFault_Handler ; 3
+   38 00000010 00000000        DCD              MemManage_Handler ; 4
+   39 00000014 00000000        DCD              BusFault_Handler ; 5
+   40 00000018 00000000        DCD              UsageFault_Handler ; 6
+   41 0000001C 00000000        DCD              0           ; 7
+
+
+
+ARM Macro Assembler    Page 2 
+
+
+   42 00000020 00000000        DCD              0           ; 8
+   43 00000024 00000000        DCD              0           ; 9
+   44 00000028 00000000        DCD              0           ; 10
+   45 0000002C 00000000        DCD              SVC_Handler ; 11
+   46 00000030 00000000        DCD              DebugMon_Handler ; 12
+   47 00000034 00000000        DCD              0           ; 13
+   48 00000038 00000000        DCD              PendSV_Handler ; 14
+   49 0000003C 00000000        DCD              SysTick_Handler ; 15
+   50 00000040 00000000        DCD              WWDG_IRQHandler ; 16
+   51 00000044 00000000        DCD              PVD_IRQHandler ; 17
+   52 00000048 00000000        DCD              TAMPER_IRQHandler ; 18
+   53 0000004C 00000000        DCD              RTC_IRQHandler ; 19
+   54 00000050 00000000        DCD              FLASH_IRQHandler ; 20
+   55 00000054 00000000        DCD              RCC_IRQHandler ; 21
+   56 00000058 00000000        DCD              EXTI0_IRQHandler ; 22
+   57 0000005C 00000000        DCD              EXTI1_IRQHandler ; 23
+   58 00000060 00000000        DCD              EXTI2_IRQHandler ; 24
+   59 00000064 00000000        DCD              EXTI3_IRQHandler ; 25
+   60 00000068 00000000        DCD              EXTI4_IRQHandler ; 26
+   61 0000006C 00000000        DCD              DMA1_Channel1_IRQHandler ; 27
+   62 00000070 00000000        DCD              DMA1_Channel2_IRQHandler ; 28
+   63 00000074 00000000        DCD              DMA1_Channel3_IRQHandler ; 29
+   64 00000078 00000000        DCD              DMA1_Channel4_IRQHandler ; 30
+   65 0000007C 00000000        DCD              DMA1_Channel5_IRQHandler ; 31
+   66 00000080 00000000        DCD              DMA1_Channel6_IRQHandler ; 32
+   67 00000084 00000000        DCD              DMA1_Channel7_IRQHandler ; 33
+   68 00000088 00000000        DCD              ADC1_2_IRQHandler ; 34
+   69 0000008C 00000000        DCD              USB_HP_CAN1_TX_IRQHandler ; 35
+   70 00000090 00000000        DCD              USB_LP_CAN1_RX0_IRQHandler ; 36
+                                                            
+   71 00000094 00000000        DCD              CAN1_RX1_IRQHandler ; 37
+   72 00000098 00000000        DCD              CAN1_SCE_IRQHandler ; 38
+   73 0000009C 00000000        DCD              EXTI9_5_IRQHandler ; 39
+   74 000000A0 00000000        DCD              TIM1_BRK_IRQHandler ; 40
+   75 000000A4 00000000        DCD              TIM1_UP_IRQHandler ; 41
+   76 000000A8 00000000        DCD              TIM1_TRG_COM_IRQHandler ; 42
+   77 000000AC 00000000        DCD              TIM1_CC_IRQHandler ; 43
+   78 000000B0 00000000        DCD              TIM2_IRQHandler ; 44
+   79 000000B4 00000000        DCD              TIM3_IRQHandler ; 45
+   80 000000B8 00000000        DCD              TIM4_IRQHandler ; 46
+   81 000000BC 00000000        DCD              I2C1_EV_IRQHandler ; 47
+   82 000000C0 00000000        DCD              I2C1_ER_IRQHandler ; 48
+   83 000000C4 00000000        DCD              I2C2_EV_IRQHandler ; 49
+   84 000000C8 00000000        DCD              I2C2_ER_IRQHandler ; 50
+   85 000000CC 00000000        DCD              SPI1_IRQHandler ; 51
+   86 000000D0 00000000        DCD              SPI2_IRQHandler ; 52
+   87 000000D4 00000000        DCD              USART1_IRQHandler ; 53
+   88 000000D8 00000000        DCD              USART2_IRQHandler ; 54
+   89 000000DC 00000000        DCD              USART3_IRQHandler ; 55  ← 级
+                                                            联串口
+   90 000000E0 00000000        DCD              EXTI15_10_IRQHandler ; 56
+   91 000000E4 00000000        DCD              RTCAlarm_IRQHandler ; 57
+   92 000000E8 00000000        DCD              USBWakeUp_IRQHandler ; 58
+   93 000000EC         __Vectors_End
+   94 000000EC         
+   95 000000EC 000000EC 
+                       __Vectors_Size
+                               EQU              __Vectors_End - __Vectors
+   96 000000EC         
+
+
+
+ARM Macro Assembler    Page 3 
+
+
+   97 000000EC                 AREA             |.text|, CODE, READONLY
+   98 00000000         
+   99 00000000         ; ---------------- 复位处理 ----------------
+  100 00000000         ; 注意：不调用 SystemInit。时钟在 main.c 的 c
+                       lock_init() 里自己做，
+  101 00000000         ; 这样可以完全不依赖 DFP 包里的 system_stm32
+                       f1xx.c。
+  102 00000000         Reset_Handler
+                               PROC
+  103 00000000                 EXPORT           Reset_Handler               [WE
+AK]
+  104 00000000                 IMPORT           __main
+  105 00000000 4801            LDR              R0, =__main
+  106 00000002 4700            BX               R0
+  107 00000004                 ENDP
+  108 00000004         
+  109 00000004         ; ---------------- 默认处理（C 里定义同名强�
+                       �号即可覆盖）----------------
+  110 00000004         Default_Handler
+                               PROC
+  111 00000004                 EXPORT           NMI_Handler                 [WE
+AK]
+  112 00000004                 EXPORT           HardFault_Handler           [WE
+AK]
+  113 00000004                 EXPORT           MemManage_Handler           [WE
+AK]
+  114 00000004                 EXPORT           BusFault_Handler            [WE
+AK]
+  115 00000004                 EXPORT           UsageFault_Handler          [WE
+AK]
+  116 00000004                 EXPORT           SVC_Handler                 [WE
+AK]
+  117 00000004                 EXPORT           DebugMon_Handler            [WE
+AK]
+  118 00000004                 EXPORT           PendSV_Handler              [WE
+AK]
+  119 00000004                 EXPORT           SysTick_Handler             [WE
+AK]
+  120 00000004                 EXPORT           WWDG_IRQHandler             [WE
+AK]
+  121 00000004                 EXPORT           PVD_IRQHandler              [WE
+AK]
+  122 00000004                 EXPORT           TAMPER_IRQHandler           [WE
+AK]
+  123 00000004                 EXPORT           RTC_IRQHandler              [WE
+AK]
+  124 00000004                 EXPORT           FLASH_IRQHandler            [WE
+AK]
+  125 00000004                 EXPORT           RCC_IRQHandler              [WE
+AK]
+  126 00000004                 EXPORT           EXTI0_IRQHandler            [WE
+AK]
+  127 00000004                 EXPORT           EXTI1_IRQHandler            [WE
+AK]
+  128 00000004                 EXPORT           EXTI2_IRQHandler            [WE
+AK]
+  129 00000004                 EXPORT           EXTI3_IRQHandler            [WE
+AK]
+  130 00000004                 EXPORT           EXTI4_IRQHandler            [WE
+
+
+
+ARM Macro Assembler    Page 4 
+
+
+AK]
+  131 00000004                 EXPORT           DMA1_Channel1_IRQHandler    [WE
+AK]
+  132 00000004                 EXPORT           DMA1_Channel2_IRQHandler    [WE
+AK]
+  133 00000004                 EXPORT           DMA1_Channel3_IRQHandler    [WE
+AK]
+  134 00000004                 EXPORT           DMA1_Channel4_IRQHandler    [WE
+AK]
+  135 00000004                 EXPORT           DMA1_Channel5_IRQHandler    [WE
+AK]
+  136 00000004                 EXPORT           DMA1_Channel6_IRQHandler    [WE
+AK]
+  137 00000004                 EXPORT           DMA1_Channel7_IRQHandler    [WE
+AK]
+  138 00000004                 EXPORT           ADC1_2_IRQHandler           [WE
+AK]
+  139 00000004                 EXPORT           USB_HP_CAN1_TX_IRQHandler   [WE
+AK]
+  140 00000004                 EXPORT           USB_LP_CAN1_RX0_IRQHandler  [WE
+AK]
+  141 00000004                 EXPORT           CAN1_RX1_IRQHandler         [WE
+AK]
+  142 00000004                 EXPORT           CAN1_SCE_IRQHandler         [WE
+AK]
+  143 00000004                 EXPORT           EXTI9_5_IRQHandler          [WE
+AK]
+  144 00000004                 EXPORT           TIM1_BRK_IRQHandler         [WE
+AK]
+  145 00000004                 EXPORT           TIM1_UP_IRQHandler          [WE
+AK]
+  146 00000004                 EXPORT           TIM1_TRG_COM_IRQHandler     [WE
+AK]
+  147 00000004                 EXPORT           TIM1_CC_IRQHandler          [WE
+AK]
+  148 00000004                 EXPORT           TIM2_IRQHandler             [WE
+AK]
+  149 00000004                 EXPORT           TIM3_IRQHandler             [WE
+AK]
+  150 00000004                 EXPORT           TIM4_IRQHandler             [WE
+AK]
+  151 00000004                 EXPORT           I2C1_EV_IRQHandler          [WE
+AK]
+  152 00000004                 EXPORT           I2C1_ER_IRQHandler          [WE
+AK]
+  153 00000004                 EXPORT           I2C2_EV_IRQHandler          [WE
+AK]
+  154 00000004                 EXPORT           I2C2_ER_IRQHandler          [WE
+AK]
+  155 00000004                 EXPORT           SPI1_IRQHandler             [WE
+AK]
+  156 00000004                 EXPORT           SPI2_IRQHandler             [WE
+AK]
+  157 00000004                 EXPORT           USART1_IRQHandler           [WE
+AK]
+  158 00000004                 EXPORT           USART2_IRQHandler           [WE
+AK]
+  159 00000004                 EXPORT           USART3_IRQHandler           [WE
+AK]
+
+
+
+ARM Macro Assembler    Page 5 
+
+
+  160 00000004                 EXPORT           EXTI15_10_IRQHandler        [WE
+AK]
+  161 00000004                 EXPORT           RTCAlarm_IRQHandler         [WE
+AK]
+  162 00000004                 EXPORT           USBWakeUp_IRQHandler        [WE
+AK]
+  163 00000004         
+  164 00000004         NMI_Handler
+  165 00000004         HardFault_Handler
+  166 00000004         MemManage_Handler
+  167 00000004         BusFault_Handler
+  168 00000004         UsageFault_Handler
+  169 00000004         SVC_Handler
+  170 00000004         DebugMon_Handler
+  171 00000004         PendSV_Handler
+  172 00000004         SysTick_Handler
+  173 00000004         WWDG_IRQHandler
+  174 00000004         PVD_IRQHandler
+  175 00000004         TAMPER_IRQHandler
+  176 00000004         RTC_IRQHandler
+  177 00000004         FLASH_IRQHandler
+  178 00000004         RCC_IRQHandler
+  179 00000004         EXTI0_IRQHandler
+  180 00000004         EXTI1_IRQHandler
+  181 00000004         EXTI2_IRQHandler
+  182 00000004         EXTI3_IRQHandler
+  183 00000004         EXTI4_IRQHandler
+  184 00000004         DMA1_Channel1_IRQHandler
+  185 00000004         DMA1_Channel2_IRQHandler
+  186 00000004         DMA1_Channel3_IRQHandler
+  187 00000004         DMA1_Channel4_IRQHandler
+  188 00000004         DMA1_Channel5_IRQHandler
+  189 00000004         DMA1_Channel6_IRQHandler
+  190 00000004         DMA1_Channel7_IRQHandler
+  191 00000004         ADC1_2_IRQHandler
+  192 00000004         USB_HP_CAN1_TX_IRQHandler
+  193 00000004         USB_LP_CAN1_RX0_IRQHandler
+  194 00000004         CAN1_RX1_IRQHandler
+  195 00000004         CAN1_SCE_IRQHandler
+  196 00000004         EXTI9_5_IRQHandler
+  197 00000004         TIM1_BRK_IRQHandler
+  198 00000004         TIM1_UP_IRQHandler
+  199 00000004         TIM1_TRG_COM_IRQHandler
+  200 00000004         TIM1_CC_IRQHandler
+  201 00000004         TIM2_IRQHandler
+  202 00000004         TIM3_IRQHandler
+  203 00000004         TIM4_IRQHandler
+  204 00000004         I2C1_EV_IRQHandler
+  205 00000004         I2C1_ER_IRQHandler
+  206 00000004         I2C2_EV_IRQHandler
+  207 00000004         I2C2_ER_IRQHandler
+  208 00000004         SPI1_IRQHandler
+  209 00000004         SPI2_IRQHandler
+  210 00000004         USART1_IRQHandler
+  211 00000004         USART2_IRQHandler
+  212 00000004         USART3_IRQHandler
+  213 00000004         EXTI15_10_IRQHandler
+  214 00000004         RTCAlarm_IRQHandler
+  215 00000004         USBWakeUp_IRQHandler
+
+
+
+ARM Macro Assembler    Page 6 
+
+
+  216 00000004 E7FE            B                .
+  217 00000006                 ENDP
+  218 00000006         
+  219 00000006 00 00           ALIGN
+  220 00000008         
+  221 00000008                 END
+              00000000 
+Command Line: --debug --xref --diag_suppress=9931,A1950W --cpu=Cortex-M3 --depe
+nd=.\objects\startup_stm32f103xb.d -o.\objects\startup_stm32f103xb.o -ID:\mdk\k
+eilpack\Keil\STM32F1xx_DFP\2.4.1\Device\Include --predefine="__MICROLIB SETA 1"
+ --predefine="__UVISION_VERSION SETA 543" --predefine="STM32F10X_MD SETA 1" --l
+ist=.\listings\startup_stm32f103xb.lst startup_stm32f103xb.s
+
+
+
+ARM Macro Assembler    Page 1 Alphabetic symbol ordering
+Relocatable symbols
+
+STACK 00000000
+
+Symbol: STACK
+   Definitions
+      At line 13 in file startup_stm32f103xb.s
+   Uses
+      None
+Comment: STACK unused
+Stack_Mem 00000000
+
+Symbol: Stack_Mem
+   Definitions
+      At line 15 in file startup_stm32f103xb.s
+   Uses
+      None
+Comment: Stack_Mem unused
+__initial_sp 00000800
+
+Symbol: __initial_sp
+   Definitions
+      At line 16 in file startup_stm32f103xb.s
+   Uses
+      At line 14 in file startup_stm32f103xb.s
+      At line 34 in file startup_stm32f103xb.s
+
+3 symbols
+
+
+
+ARM Macro Assembler    Page 1 Alphabetic symbol ordering
+Relocatable symbols
+
+HEAP 00000000
+
+Symbol: HEAP
+   Definitions
+      At line 18 in file startup_stm32f103xb.s
+   Uses
+      None
+Comment: HEAP unused
+Heap_Mem 00000000
+
+Symbol: Heap_Mem
+   Definitions
+      At line 22 in file startup_stm32f103xb.s
+   Uses
+      None
+Comment: Heap_Mem unused
+__heap_base 00000000
+
+Symbol: __heap_base
+   Definitions
+      At line 21 in file startup_stm32f103xb.s
+   Uses
+      At line 19 in file startup_stm32f103xb.s
+Comment: __heap_base used once
+__heap_limit 00000200
+
+Symbol: __heap_limit
+   Definitions
+      At line 23 in file startup_stm32f103xb.s
+   Uses
+      At line 20 in file startup_stm32f103xb.s
+Comment: __heap_limit used once
+4 symbols
+
+
+
+ARM Macro Assembler    Page 1 Alphabetic symbol ordering
+Relocatable symbols
+
+RESET 00000000
+
+Symbol: RESET
+   Definitions
+      At line 29 in file startup_stm32f103xb.s
+   Uses
+      None
+Comment: RESET unused
+__Vectors 00000000
+
+Symbol: __Vectors
+   Definitions
+      At line 34 in file startup_stm32f103xb.s
+   Uses
+      At line 30 in file startup_stm32f103xb.s
+      At line 95 in file startup_stm32f103xb.s
+
+__Vectors_End 000000EC
+
+Symbol: __Vectors_End
+   Definitions
+      At line 93 in file startup_stm32f103xb.s
+   Uses
+      At line 31 in file startup_stm32f103xb.s
+      At line 95 in file startup_stm32f103xb.s
+
+3 symbols
+
+
+
+ARM Macro Assembler    Page 1 Alphabetic symbol ordering
+Relocatable symbols
+
+.text 00000000
+
+Symbol: .text
+   Definitions
+      At line 97 in file startup_stm32f103xb.s
+   Uses
+      None
+Comment: .text unused
+ADC1_2_IRQHandler 00000004
+
+Symbol: ADC1_2_IRQHandler
+   Definitions
+      At line 191 in file startup_stm32f103xb.s
+   Uses
+      At line 68 in file startup_stm32f103xb.s
+      At line 138 in file startup_stm32f103xb.s
+
+BusFault_Handler 00000004
+
+Symbol: BusFault_Handler
+   Definitions
+      At line 167 in file startup_stm32f103xb.s
+   Uses
+      At line 39 in file startup_stm32f103xb.s
+      At line 114 in file startup_stm32f103xb.s
+
+CAN1_RX1_IRQHandler 00000004
+
+Symbol: CAN1_RX1_IRQHandler
+   Definitions
+      At line 194 in file startup_stm32f103xb.s
+   Uses
+      At line 71 in file startup_stm32f103xb.s
+      At line 141 in file startup_stm32f103xb.s
+
+CAN1_SCE_IRQHandler 00000004
+
+Symbol: CAN1_SCE_IRQHandler
+   Definitions
+      At line 195 in file startup_stm32f103xb.s
+   Uses
+      At line 72 in file startup_stm32f103xb.s
+      At line 142 in file startup_stm32f103xb.s
+
+DMA1_Channel1_IRQHandler 00000004
+
+Symbol: DMA1_Channel1_IRQHandler
+   Definitions
+      At line 184 in file startup_stm32f103xb.s
+   Uses
+      At line 61 in file startup_stm32f103xb.s
+      At line 131 in file startup_stm32f103xb.s
+
+DMA1_Channel2_IRQHandler 00000004
+
+Symbol: DMA1_Channel2_IRQHandler
+   Definitions
+      At line 185 in file startup_stm32f103xb.s
+   Uses
+
+
+
+ARM Macro Assembler    Page 2 Alphabetic symbol ordering
+Relocatable symbols
+
+      At line 62 in file startup_stm32f103xb.s
+      At line 132 in file startup_stm32f103xb.s
+
+DMA1_Channel3_IRQHandler 00000004
+
+Symbol: DMA1_Channel3_IRQHandler
+   Definitions
+      At line 186 in file startup_stm32f103xb.s
+   Uses
+      At line 63 in file startup_stm32f103xb.s
+      At line 133 in file startup_stm32f103xb.s
+
+DMA1_Channel4_IRQHandler 00000004
+
+Symbol: DMA1_Channel4_IRQHandler
+   Definitions
+      At line 187 in file startup_stm32f103xb.s
+   Uses
+      At line 64 in file startup_stm32f103xb.s
+      At line 134 in file startup_stm32f103xb.s
+
+DMA1_Channel5_IRQHandler 00000004
+
+Symbol: DMA1_Channel5_IRQHandler
+   Definitions
+      At line 188 in file startup_stm32f103xb.s
+   Uses
+      At line 65 in file startup_stm32f103xb.s
+      At line 135 in file startup_stm32f103xb.s
+
+DMA1_Channel6_IRQHandler 00000004
+
+Symbol: DMA1_Channel6_IRQHandler
+   Definitions
+      At line 189 in file startup_stm32f103xb.s
+   Uses
+      At line 66 in file startup_stm32f103xb.s
+      At line 136 in file startup_stm32f103xb.s
+
+DMA1_Channel7_IRQHandler 00000004
+
+Symbol: DMA1_Channel7_IRQHandler
+   Definitions
+      At line 190 in file startup_stm32f103xb.s
+   Uses
+      At line 67 in file startup_stm32f103xb.s
+      At line 137 in file startup_stm32f103xb.s
+
+DebugMon_Handler 00000004
+
+Symbol: DebugMon_Handler
+   Definitions
+      At line 170 in file startup_stm32f103xb.s
+   Uses
+      At line 46 in file startup_stm32f103xb.s
+      At line 117 in file startup_stm32f103xb.s
+
+Default_Handler 00000004
+
+
+
+
+ARM Macro Assembler    Page 3 Alphabetic symbol ordering
+Relocatable symbols
+
+Symbol: Default_Handler
+   Definitions
+      At line 110 in file startup_stm32f103xb.s
+   Uses
+      None
+Comment: Default_Handler unused
+EXTI0_IRQHandler 00000004
+
+Symbol: EXTI0_IRQHandler
+   Definitions
+      At line 179 in file startup_stm32f103xb.s
+   Uses
+      At line 56 in file startup_stm32f103xb.s
+      At line 126 in file startup_stm32f103xb.s
+
+EXTI15_10_IRQHandler 00000004
+
+Symbol: EXTI15_10_IRQHandler
+   Definitions
+      At line 213 in file startup_stm32f103xb.s
+   Uses
+      At line 90 in file startup_stm32f103xb.s
+      At line 160 in file startup_stm32f103xb.s
+
+EXTI1_IRQHandler 00000004
+
+Symbol: EXTI1_IRQHandler
+   Definitions
+      At line 180 in file startup_stm32f103xb.s
+   Uses
+      At line 57 in file startup_stm32f103xb.s
+      At line 127 in file startup_stm32f103xb.s
+
+EXTI2_IRQHandler 00000004
+
+Symbol: EXTI2_IRQHandler
+   Definitions
+      At line 181 in file startup_stm32f103xb.s
+   Uses
+      At line 58 in file startup_stm32f103xb.s
+      At line 128 in file startup_stm32f103xb.s
+
+EXTI3_IRQHandler 00000004
+
+Symbol: EXTI3_IRQHandler
+   Definitions
+      At line 182 in file startup_stm32f103xb.s
+   Uses
+      At line 59 in file startup_stm32f103xb.s
+      At line 129 in file startup_stm32f103xb.s
+
+EXTI4_IRQHandler 00000004
+
+Symbol: EXTI4_IRQHandler
+   Definitions
+      At line 183 in file startup_stm32f103xb.s
+   Uses
+      At line 60 in file startup_stm32f103xb.s
+      At line 130 in file startup_stm32f103xb.s
+
+
+
+ARM Macro Assembler    Page 4 Alphabetic symbol ordering
+Relocatable symbols
+
+
+EXTI9_5_IRQHandler 00000004
+
+Symbol: EXTI9_5_IRQHandler
+   Definitions
+      At line 196 in file startup_stm32f103xb.s
+   Uses
+      At line 73 in file startup_stm32f103xb.s
+      At line 143 in file startup_stm32f103xb.s
+
+FLASH_IRQHandler 00000004
+
+Symbol: FLASH_IRQHandler
+   Definitions
+      At line 177 in file startup_stm32f103xb.s
+   Uses
+      At line 54 in file startup_stm32f103xb.s
+      At line 124 in file startup_stm32f103xb.s
+
+HardFault_Handler 00000004
+
+Symbol: HardFault_Handler
+   Definitions
+      At line 165 in file startup_stm32f103xb.s
+   Uses
+      At line 37 in file startup_stm32f103xb.s
+      At line 112 in file startup_stm32f103xb.s
+
+I2C1_ER_IRQHandler 00000004
+
+Symbol: I2C1_ER_IRQHandler
+   Definitions
+      At line 205 in file startup_stm32f103xb.s
+   Uses
+      At line 82 in file startup_stm32f103xb.s
+      At line 152 in file startup_stm32f103xb.s
+
+I2C1_EV_IRQHandler 00000004
+
+Symbol: I2C1_EV_IRQHandler
+   Definitions
+      At line 204 in file startup_stm32f103xb.s
+   Uses
+      At line 81 in file startup_stm32f103xb.s
+      At line 151 in file startup_stm32f103xb.s
+
+I2C2_ER_IRQHandler 00000004
+
+Symbol: I2C2_ER_IRQHandler
+   Definitions
+      At line 207 in file startup_stm32f103xb.s
+   Uses
+      At line 84 in file startup_stm32f103xb.s
+      At line 154 in file startup_stm32f103xb.s
+
+I2C2_EV_IRQHandler 00000004
+
+Symbol: I2C2_EV_IRQHandler
+   Definitions
+
+
+
+ARM Macro Assembler    Page 5 Alphabetic symbol ordering
+Relocatable symbols
+
+      At line 206 in file startup_stm32f103xb.s
+   Uses
+      At line 83 in file startup_stm32f103xb.s
+      At line 153 in file startup_stm32f103xb.s
+
+MemManage_Handler 00000004
+
+Symbol: MemManage_Handler
+   Definitions
+      At line 166 in file startup_stm32f103xb.s
+   Uses
+      At line 38 in file startup_stm32f103xb.s
+      At line 113 in file startup_stm32f103xb.s
+
+NMI_Handler 00000004
+
+Symbol: NMI_Handler
+   Definitions
+      At line 164 in file startup_stm32f103xb.s
+   Uses
+      At line 36 in file startup_stm32f103xb.s
+      At line 111 in file startup_stm32f103xb.s
+
+PVD_IRQHandler 00000004
+
+Symbol: PVD_IRQHandler
+   Definitions
+      At line 174 in file startup_stm32f103xb.s
+   Uses
+      At line 51 in file startup_stm32f103xb.s
+      At line 121 in file startup_stm32f103xb.s
+
+PendSV_Handler 00000004
+
+Symbol: PendSV_Handler
+   Definitions
+      At line 171 in file startup_stm32f103xb.s
+   Uses
+      At line 48 in file startup_stm32f103xb.s
+      At line 118 in file startup_stm32f103xb.s
+
+RCC_IRQHandler 00000004
+
+Symbol: RCC_IRQHandler
+   Definitions
+      At line 178 in file startup_stm32f103xb.s
+   Uses
+      At line 55 in file startup_stm32f103xb.s
+      At line 125 in file startup_stm32f103xb.s
+
+RTCAlarm_IRQHandler 00000004
+
+Symbol: RTCAlarm_IRQHandler
+   Definitions
+      At line 214 in file startup_stm32f103xb.s
+   Uses
+      At line 91 in file startup_stm32f103xb.s
+      At line 161 in file startup_stm32f103xb.s
+
+
+
+
+ARM Macro Assembler    Page 6 Alphabetic symbol ordering
+Relocatable symbols
+
+RTC_IRQHandler 00000004
+
+Symbol: RTC_IRQHandler
+   Definitions
+      At line 176 in file startup_stm32f103xb.s
+   Uses
+      At line 53 in file startup_stm32f103xb.s
+      At line 123 in file startup_stm32f103xb.s
+
+Reset_Handler 00000000
+
+Symbol: Reset_Handler
+   Definitions
+      At line 102 in file startup_stm32f103xb.s
+   Uses
+      At line 35 in file startup_stm32f103xb.s
+      At line 103 in file startup_stm32f103xb.s
+
+SPI1_IRQHandler 00000004
+
+Symbol: SPI1_IRQHandler
+   Definitions
+      At line 208 in file startup_stm32f103xb.s
+   Uses
+      At line 85 in file startup_stm32f103xb.s
+      At line 155 in file startup_stm32f103xb.s
+
+SPI2_IRQHandler 00000004
+
+Symbol: SPI2_IRQHandler
+   Definitions
+      At line 209 in file startup_stm32f103xb.s
+   Uses
+      At line 86 in file startup_stm32f103xb.s
+      At line 156 in file startup_stm32f103xb.s
+
+SVC_Handler 00000004
+
+Symbol: SVC_Handler
+   Definitions
+      At line 169 in file startup_stm32f103xb.s
+   Uses
+      At line 45 in file startup_stm32f103xb.s
+      At line 116 in file startup_stm32f103xb.s
+
+SysTick_Handler 00000004
+
+Symbol: SysTick_Handler
+   Definitions
+      At line 172 in file startup_stm32f103xb.s
+   Uses
+      At line 49 in file startup_stm32f103xb.s
+      At line 119 in file startup_stm32f103xb.s
+
+TAMPER_IRQHandler 00000004
+
+Symbol: TAMPER_IRQHandler
+   Definitions
+      At line 175 in file startup_stm32f103xb.s
+
+
+
+ARM Macro Assembler    Page 7 Alphabetic symbol ordering
+Relocatable symbols
+
+   Uses
+      At line 52 in file startup_stm32f103xb.s
+      At line 122 in file startup_stm32f103xb.s
+
+TIM1_BRK_IRQHandler 00000004
+
+Symbol: TIM1_BRK_IRQHandler
+   Definitions
+      At line 197 in file startup_stm32f103xb.s
+   Uses
+      At line 74 in file startup_stm32f103xb.s
+      At line 144 in file startup_stm32f103xb.s
+
+TIM1_CC_IRQHandler 00000004
+
+Symbol: TIM1_CC_IRQHandler
+   Definitions
+      At line 200 in file startup_stm32f103xb.s
+   Uses
+      At line 77 in file startup_stm32f103xb.s
+      At line 147 in file startup_stm32f103xb.s
+
+TIM1_TRG_COM_IRQHandler 00000004
+
+Symbol: TIM1_TRG_COM_IRQHandler
+   Definitions
+      At line 199 in file startup_stm32f103xb.s
+   Uses
+      At line 76 in file startup_stm32f103xb.s
+      At line 146 in file startup_stm32f103xb.s
+
+TIM1_UP_IRQHandler 00000004
+
+Symbol: TIM1_UP_IRQHandler
+   Definitions
+      At line 198 in file startup_stm32f103xb.s
+   Uses
+      At line 75 in file startup_stm32f103xb.s
+      At line 145 in file startup_stm32f103xb.s
+
+TIM2_IRQHandler 00000004
+
+Symbol: TIM2_IRQHandler
+   Definitions
+      At line 201 in file startup_stm32f103xb.s
+   Uses
+      At line 78 in file startup_stm32f103xb.s
+      At line 148 in file startup_stm32f103xb.s
+
+TIM3_IRQHandler 00000004
+
+Symbol: TIM3_IRQHandler
+   Definitions
+      At line 202 in file startup_stm32f103xb.s
+   Uses
+      At line 79 in file startup_stm32f103xb.s
+      At line 149 in file startup_stm32f103xb.s
+
+TIM4_IRQHandler 00000004
+
+
+
+ARM Macro Assembler    Page 8 Alphabetic symbol ordering
+Relocatable symbols
+
+
+Symbol: TIM4_IRQHandler
+   Definitions
+      At line 203 in file startup_stm32f103xb.s
+   Uses
+      At line 80 in file startup_stm32f103xb.s
+      At line 150 in file startup_stm32f103xb.s
+
+USART1_IRQHandler 00000004
+
+Symbol: USART1_IRQHandler
+   Definitions
+      At line 210 in file startup_stm32f103xb.s
+   Uses
+      At line 87 in file startup_stm32f103xb.s
+      At line 157 in file startup_stm32f103xb.s
+
+USART2_IRQHandler 00000004
+
+Symbol: USART2_IRQHandler
+   Definitions
+      At line 211 in file startup_stm32f103xb.s
+   Uses
+      At line 88 in file startup_stm32f103xb.s
+      At line 158 in file startup_stm32f103xb.s
+
+USART3_IRQHandler 00000004
+
+Symbol: USART3_IRQHandler
+   Definitions
+      At line 212 in file startup_stm32f103xb.s
+   Uses
+      At line 89 in file startup_stm32f103xb.s
+      At line 159 in file startup_stm32f103xb.s
+
+USBWakeUp_IRQHandler 00000004
+
+Symbol: USBWakeUp_IRQHandler
+   Definitions
+      At line 215 in file startup_stm32f103xb.s
+   Uses
+      At line 92 in file startup_stm32f103xb.s
+      At line 162 in file startup_stm32f103xb.s
+
+USB_HP_CAN1_TX_IRQHandler 00000004
+
+Symbol: USB_HP_CAN1_TX_IRQHandler
+   Definitions
+      At line 192 in file startup_stm32f103xb.s
+   Uses
+      At line 69 in file startup_stm32f103xb.s
+      At line 139 in file startup_stm32f103xb.s
+
+USB_LP_CAN1_RX0_IRQHandler 00000004
+
+Symbol: USB_LP_CAN1_RX0_IRQHandler
+   Definitions
+      At line 193 in file startup_stm32f103xb.s
+   Uses
+
+
+
+ARM Macro Assembler    Page 9 Alphabetic symbol ordering
+Relocatable symbols
+
+      At line 70 in file startup_stm32f103xb.s
+      At line 140 in file startup_stm32f103xb.s
+
+UsageFault_Handler 00000004
+
+Symbol: UsageFault_Handler
+   Definitions
+      At line 168 in file startup_stm32f103xb.s
+   Uses
+      At line 40 in file startup_stm32f103xb.s
+      At line 115 in file startup_stm32f103xb.s
+
+WWDG_IRQHandler 00000004
+
+Symbol: WWDG_IRQHandler
+   Definitions
+      At line 173 in file startup_stm32f103xb.s
+   Uses
+      At line 50 in file startup_stm32f103xb.s
+      At line 120 in file startup_stm32f103xb.s
+
+55 symbols
+
+
+
+ARM Macro Assembler    Page 1 Alphabetic symbol ordering
+Absolute symbols
+
+Heap_Size 00000200
+
+Symbol: Heap_Size
+   Definitions
+      At line 11 in file startup_stm32f103xb.s
+   Uses
+      At line 22 in file startup_stm32f103xb.s
+Comment: Heap_Size used once
+Stack_Size 00000800
+
+Symbol: Stack_Size
+   Definitions
+      At line 10 in file startup_stm32f103xb.s
+   Uses
+      At line 15 in file startup_stm32f103xb.s
+Comment: Stack_Size used once
+__Vectors_Size 000000EC
+
+Symbol: __Vectors_Size
+   Definitions
+      At line 95 in file startup_stm32f103xb.s
+   Uses
+      At line 32 in file startup_stm32f103xb.s
+Comment: __Vectors_Size used once
+3 symbols
+
+
+
+ARM Macro Assembler    Page 1 Alphabetic symbol ordering
+External symbols
+
+__main 00000000
+
+Symbol: __main
+   Definitions
+      At line 104 in file startup_stm32f103xb.s
+   Uses
+      At line 105 in file startup_stm32f103xb.s
+Comment: __main used once
+1 symbol
+404 symbols in table

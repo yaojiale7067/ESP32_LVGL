@@ -224,7 +224,7 @@ void ui_cc_screen_init(void)
     ui_cc = uik_screen_init();
     cc_build_clut();
 
-    uik_topbar(ui_cc, "CC1101", LV_SYMBOL_PLAY " Scan",
+    uik_topbar(ui_cc, "", LV_SYMBOL_PLAY " Scan",
                back_cb, run_cb, &ui_cc_back_btn, &ui_cc_run_btn);
 
     cc_card = uik_panel(ui_cc, UIK_LEFT, CC_CARD_Y, UIK_CONTENT_W, CC_CARD_H);

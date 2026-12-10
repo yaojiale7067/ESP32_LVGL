@@ -164,7 +164,7 @@ void ui_dht11_screen_init(void)
     ui_dht11 = uik_screen_init();
 
     // ---- 顶栏 ----
-    uik_topbar(ui_dht11, "Temperature / Humidity", NULL, back_cb, NULL,
+    uik_topbar(ui_dht11, "", NULL, back_cb, NULL,
                &ui_Button7, NULL);
     if (ui_Button7 != NULL) ui_Label8 = lv_obj_get_child(ui_Button7, 0);
 

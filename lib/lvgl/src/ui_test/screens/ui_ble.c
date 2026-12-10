@@ -145,7 +145,7 @@ void ui_ble_screen_init(void)
 
     // ---------------- 顶栏 ----------------
     // 右侧 "Clear" 用 DANGER 红：它是不可撤销的破坏性操作（清掉接收记录）。
-    uik_topbar(ui_ble, "BLE UART", "Clear", back_btn_cb, clear_btn_cb,
+    uik_topbar(ui_ble, "", "Clear", back_btn_cb, clear_btn_cb,
                &ui_ble_back_btn, &ui_ble_clear_btn);
     // uik_topbar 建成 PRIMARY 蓝，这里改成红
     if (ui_ble_clear_btn != NULL) uik_btn_states(ui_ble_clear_btn, UIK_C_DANGER);

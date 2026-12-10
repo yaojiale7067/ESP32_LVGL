@@ -7,6 +7,9 @@
 #include <esp_wifi.h>    // esp_wifi_get_mac：探测驱动是否真的初始化成功
 
 #include "app_shared.h"
+#include "stm32_link.h"
+// 语义按键分发（定义在 lib/lvgl/src/ui_test/ui_keys.cpp）
+extern "C" void ui_keys_dispatch(uint8_t idx, bool pressed);
 
 extern void original_setup();
 extern void original_loop();
@@ -87,8 +90,7 @@ void BLE_Task(void* pvParameters) {
 //  满了就只保留更强的，最弱的那个被挤掉 —— 详情列表要显示的是"信号最好的那些"。
 //  ★ 这里只做展示截断；ap_per_ch[] 的计数是全量的，不受这个窗口影响。
 // ---------------------------------------------------------------------------
-static void cscan_insert_ap(ChanScanResult_t* r, const char* ssid, int32_t rssi,
-                            uint8_t ch, uint8_t enc)
+static void cscan_insert_ap(ChanScanResult_t* r, const char* ssid, int32_t rssi,                            uint8_t ch, uint8_t enc)
 {
     const int cap = APP_CSCAN_MAX_AP;
     int pos;
@@ -302,8 +304,26 @@ void WiFi_Task(void* pvParameters) {
     }
 }
 
+// STM32 按键回调：在 loop 任务里被调用，不能直接碰 LVGL。
+// 转成一条 "key <idx> <0|1>" 命令塞进队列，由 LVGL 任务分发。
+static void on_stm32_key(uint8_t idx, bool pressed)
+{
+    if (!serialCmdQueue) return;
+
+    SerialCmdMsg_t msg;
+    snprintf(msg.line, sizeof(msg.line), "key %u %u", (unsigned)idx, pressed ? 1u : 0u);
+
+    if (xQueueSend(serialCmdQueue, &msg, 0) != pdTRUE) {
+        Serial.println("[key] queue full, dropped");
+    }
+}
 void setup() {
     Serial.begin(115200);
+    stm32_link_begin();
+
+    // 按键上报 → 队列 → LVGL 任务里分发（LVGL 只能在它自己的任务里操作）
+    stm32_set_key_handler(on_stm32_key);
+    stm32_key_report(true);
     delay(1000);
     Serial.println("\n========================================");
     Serial.println("FreeRTOS System Start");
@@ -352,7 +372,10 @@ void setup() {
 }
 
 void loop() {
-    // 串口命令统一交给 LVGL 任务执行
+    // STM32 级联串口：收按键上报 / 命令回复（非阻塞）
+    stm32_link_poll();
+
+   // 串口命令统一交给 LVGL 任务执行
     if (Serial.available() > 0) {
         SerialCmdMsg_t msg;
         String rx = Serial.readStringUntil('\n');

@@ -90,7 +90,7 @@ void ui_rfmon_screen_init(void)
     ui_rfmon = uik_screen_init();
 
     // ---- 顶栏：右侧 Start/Stop ----
-    uik_topbar(ui_rfmon, "RF Monitor", LV_SYMBOL_PLAY " Start",
+    uik_topbar(ui_rfmon, "", LV_SYMBOL_PLAY " Start",
                back_btn_ui_cb, run_btn_ui_cb, &ui_rfmon_back_btn, &ui_rfmon_run_btn);
 
     // ---- 统计卡片：4 列 ----

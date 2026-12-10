@@ -6,8 +6,20 @@
 #include <TFT_eSPI.h>
 
 // 横屏 320x240，rotation = 1
-#define DISP_W 320
-#define DISP_H 240
+// 屏幕几何运行时可变：横竖屏切换后这两个变量跟着变
+extern int g_disp_w;
+extern int g_disp_h;
+#define DISP_W (g_disp_w)
+#define DISP_H (g_disp_h)
+
+// 朝向硬编码：0 = 竖屏 240x320，1 = 横屏 320x240。改这一行重新编译即可。
+#define DISP_ROTATION     0
+
+#define DISP_PORTRAIT_W   240
+#define DISP_PORTRAIT_H   320
+#define DISP_LANDSCAPE_W  320
+#define DISP_LANDSCAPE_H  240
+#define DISP_PIXELS       (240 * 320)   // 两种朝向像素数相同
 
 // TFT 与 SD 共用 SPI（SCLK=12 MOSI=11 MISO=13，仅 CS 不同），
 // 所有对 TFT 的直接写操作都必须持有这把锁。锁的定义与创建在 display_port.cpp。

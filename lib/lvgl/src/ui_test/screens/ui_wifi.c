@@ -170,7 +170,7 @@ void ui_wifi_screen_init(void) {
     // ---------------- 顶栏：左"返回" / 中"标题" / 右"信道分析" ----------------
     // 右上角给 [Channels]（进另一屏 = 导航动作），列表扫描挪到列表头上，
     // 这样每个按钮都紧挨它作用的对象。
-    uik_topbar(ui_wifi, "WiFi Settings", "Channels",
+    uik_topbar(ui_wifi, "", "Channels",
                back_btn_ui_cb, chan_btn_ui_cb, &ui_wifi_back_btn, &ui_wifi_chan_btn);
     if (ui_wifi_chan_btn != NULL) {
         // [Channels] 是**导航**（和"返回"同类），不是本页的主操作，
