@@ -62,6 +62,10 @@ static lv_obj_t * ui_ButtonCc = NULL;     // CC1101（Sub-GHz 扫频，真实 RS
 static lv_obj_t * ui_LabelCc = NULL;
 static lv_obj_t * ui_ButtonKeys = NULL;   // Keypad / GPIO（STM32 级联）
 static lv_obj_t * ui_LabelKeys = NULL;
+static lv_obj_t * ui_ButtonClock = NULL;  // Clock（NTP 本地时间）
+static lv_obj_t * ui_LabelClock = NULL;
+static lv_obj_t * ui_ButtonLan = NULL;    // LAN / Server（局域网 + 服务器状态）
+static lv_obj_t * ui_LabelLan = NULL;
 static lv_obj_t * menu_cont = NULL;       // 可滚动菜单容器
 
 // ---- 菜单行的点击处理（统一用无动画切换，视觉上更干净）--------------------
@@ -115,6 +119,16 @@ static void go_keys_cb(lv_event_t * e)
 {
     (void)e;
     _ui_screen_change(&ui_keys, LV_SCR_LOAD_ANIM_NONE, 0, 0, &ui_keys_screen_init);
+}
+static void go_clock_cb(lv_event_t * e)
+{
+    (void)e;
+    _ui_screen_change(&ui_clock, LV_SCR_LOAD_ANIM_NONE, 0, 0, &ui_clock_screen_init);
+}
+static void go_lan_cb(lv_event_t * e)
+{
+    (void)e;
+    _ui_screen_change(&ui_lan, LV_SCR_LOAD_ANIM_NONE, 0, 0, &ui_lan_screen_init);
 }
 
 // ---- 无触摸导航：上下选行，ENTER 进入 ----
@@ -340,6 +354,18 @@ void ui_Screen1_screen_init(void)
                                       LV_SYMBOL_KEYBOARD, "Keypad / GPIO",
                                       UIK_ACCENT_SERIAL, UIK_C_SURFACE,
                                       go_keys_cb, NULL, &ui_LabelKeys);
+
+    // Clock —— SNTP 本地时间（进屏自动 kick 校时）
+    ui_ButtonClock = uik_menu_row_icon(menu_cont, 0, 0, MENU_ROW_W, UIK_ROW_H,
+                                       LV_SYMBOL_BELL, "Clock",
+                                       UIK_ACCENT_CLOCK, UIK_C_SURFACE,
+                                       go_clock_cb, NULL, &ui_LabelClock);
+
+    // LAN / Server —— 局域网设备发现 + 指定服务器状态（ICMP/TCP 探测）
+    ui_ButtonLan = uik_menu_row_icon(menu_cont, 0, 0, MENU_ROW_W, UIK_ROW_H,
+                                     LV_SYMBOL_HOME, "LAN / Server",
+                                     UIK_ACCENT_LAN, UIK_C_SURFACE,
+                                     go_lan_cb, NULL, &ui_LabelLan);
 
     // 无触摸导航：注册按键处理，初始化焦点
     key_focus_count = (int)lv_obj_get_child_cnt(menu_cont);

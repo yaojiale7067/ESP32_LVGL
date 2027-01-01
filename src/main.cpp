@@ -8,6 +8,7 @@
 
 #include "app_shared.h"
 #include "stm32_link.h"
+#include "lan_status.h"
 // 语义按键分发（定义在 lib/lvgl/src/ui_test/ui_keys.cpp）
 extern "C" void ui_keys_dispatch(uint8_t idx, bool pressed);
 
@@ -320,6 +321,9 @@ static void on_stm32_key(uint8_t idx, bool pressed)
 void setup() {
     Serial.begin(115200);
     stm32_link_begin();
+
+    // 局域网 / 服务器状态：常驻后台任务（core1，进屏前就绪）
+    lan_begin();
 
     // 按键上报 → 队列 → LVGL 任务里分发（LVGL 只能在它自己的任务里操作）
     stm32_set_key_handler(on_stm32_key);

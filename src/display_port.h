@@ -13,7 +13,7 @@ extern int g_disp_h;
 #define DISP_H (g_disp_h)
 
 // 朝向硬编码：0 = 竖屏 240x320，1 = 横屏 320x240。改这一行重新编译即可。
-#define DISP_ROTATION     0
+#define DISP_ROTATION     1
 
 #define DISP_PORTRAIT_W   240
 #define DISP_PORTRAIT_H   320

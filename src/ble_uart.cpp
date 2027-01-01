@@ -206,21 +206,13 @@ class BleServerCallbacks : public BLEServerCallbacks {
 class BleRxCallbacks : public BLECharacteristicCallbacks {
     void onWrite(BLECharacteristic* ch) override
     {
-        // 新版核心会走带 param 的重载，这里保留是为了兼容旧签名
+        // NimBLE(arduino-esp32 3.x) 和 Bluedroid(2.x) 都有这个单参数版本，
+        // 两代框架都能编。带 param 的重载是 Bluedroid 专有，
+        // 在 NimBLE 下 esp_ble_gatts_cb_param_t 根本不存在，所以删掉。
         if (ch == NULL) return;
         uint8_t* data = ch->getData();
         size_t   len  = ch->getLength();
         if (data == NULL || len == 0) return;
-        ble_ring_push(data, len);
-        g_bleRxTotal += (uint32_t)len;
-    }
-    void onWrite(BLECharacteristic* ch, esp_ble_gatts_cb_param_t* param) override
-    {
-        if (ch == NULL || param == NULL) return;
-        uint8_t* data = ch->getData();
-        size_t   len  = param->write.len;
-        if (data == NULL || len == 0) return;
-        if (len > ch->getLength()) len = ch->getLength();   // 防御：不越界读
         ble_ring_push(data, len);
         g_bleRxTotal += (uint32_t)len;
     }
@@ -259,7 +251,11 @@ void bleuart_init(void)
     ble_tx_char = svc->createCharacteristic(
         NUS_TX_CHAR_UUID,
         BLECharacteristic::PROPERTY_NOTIFY | BLECharacteristic::PROPERTY_READ);
+#if !defined(CONFIG_BT_NIMBLE_ENABLED)
+    // Bluedroid 需要手动加 2902 描述符才能收到 CCCD 订阅；
+    // NimBLE 会自动加，手动加已被标为 deprecated。
     ble_tx_char->addDescriptor(new BLE2902());
+#endif
 
     // RX：手机 → 设备（write / write without response）
     BLECharacteristic* rx_char = svc->createCharacteristic(

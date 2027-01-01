@@ -29,6 +29,9 @@ extern "C" {
 #include "screens/ui_rfmon.h"   // RF Monitor（802.11 被动监听）：懒创建
 #include "screens/ui_nrf.h"     // nRF24 嗅探（2.4G 私有协议，被动）：懒创建
 #include "screens/ui_cc.h"      // CC1101 Sub-GHz 扫频（真实 RSSI）：懒创建
+#include "screens/ui_clock.h"   // 时钟（NTP 本地时间）：懒创建
+#include "screens/ui_lan.h"     // 局域网 / 服务器状态：懒创建
+#include "screens/ui_sys.h"     // 服务器系统指标（LAN 下一级）：懒创建
 
 ///////////////////// VARIABLES ////////////////////
 

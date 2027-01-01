@@ -312,9 +312,8 @@ static void sntp_start_once(void)
     Serial.println("[TIME] SNTP started (pool.ntp.org / time.nist.gov)");
 }
 
-#if ENABLE_CLOCK
 // 用年号判断是否已校时（sntp_get_sync_status 在不同 IDF 版本里头文件位置不一致）。
-// 只有时钟功能需要它，所以一起用 ENABLE_CLOCK 包住，否则关时钟会报 -Wunused-function。
+// ENABLE_CLOCK 的卡片时钟和时钟屏（ui_clock.c）都用它，所以不包宏。
 static bool time_is_synced(void)
 {
     time_t now = time(nullptr);
@@ -323,7 +322,11 @@ static bool time_is_synced(void)
     if (localtime_r(&now, &t) == nullptr) return false;
     return (t.tm_year + 1900) >= 2020;
 }
-#endif  // ENABLE_CLOCK
+
+// ---- 给时钟屏（ui_clock.c，纯 C）用的三个包装 ----
+extern "C" bool clock_time_synced(void) { return time_is_synced(); }
+extern "C" void clock_kick_sync(void)   { sntp_start_once(); }   // 幂等
+extern "C" bool clock_wifi_up(void)     { return WiFi.status() == WL_CONNECTED; }
 
 #if ENABLE_CLOCK
 // 刷新屏幕时钟（东八区）。只在秒变化时才 set_text，避免每个 tick 都重绘。
@@ -1761,7 +1764,8 @@ void ui_wscan_on_screen_ready(void) {
 
 } /* extern "C" */
 
-static bool relay_hw_on = false;
+static volatile bool relay_hw_on = false;   // blink 任务写、LVGL 任务读
+static bool s_relay_ui_shown = false;       // UI 当前显示的状态（只在 LVGL 任务动）
 
 static void relay_hw_init() {
     pinMode(RELAY_PIN, OUTPUT);
@@ -1771,11 +1775,33 @@ static void relay_hw_init() {
     relay_hw_on = false;
 }
 
-static void relay_set(bool on) {
+// 只写硬件，任何任务可调 —— blink 任务走这条，绝不碰 LVGL
+static void relay_set_hw(bool on) {
     digitalWrite(RELAY_PIN, on ? RELAY_ACTIVE_LEVEL : ((RELAY_ACTIVE_LEVEL == HIGH) ? LOW : HIGH));
     relay_hw_on = on;
-    //Serial.printf("[relay] GPIO%d -> %s\n", RELAY_PIN, on ? "ON" : "OFF");
+}
+
+// 业务层入口：写硬件 + 同步屏幕状态。
+// 只能在 LVGL 任务调（串口命令、屏幕开关、blink 停止都在这条路径上）。
+static void relay_set(bool on) {
+    relay_set_hw(on);
     ui_relay_set_state(on);   // 屏没建时内部判 NULL，安全
+    s_relay_ui_shown = on;    // UI 与硬件一致，poll 不再重复刷
+}
+
+// LVGL 任务轮询：blink 任务在 core1 翻转硬件后，由这里把界面追上来。
+// 200ms 节流：快速闪烁时 UI 只需表达"正在闪"，不必每 1ms 重绘。
+static void relay_poll_ui(void) {
+    bool cur = relay_hw_on;
+    if (cur == s_relay_ui_shown) return;
+
+    static uint32_t last_ms = 0;
+    uint32_t now = millis();
+    if (now - last_ms < 200) return;
+    last_ms = now;
+
+    s_relay_ui_shown = cur;
+    ui_relay_set_state(cur);
 }
 
 // ============================================================================
@@ -1797,7 +1823,7 @@ static void relay_blink_task(void* arg)
 
     while (s_blink_run) {
         level = !level;
-        relay_set(level);
+        relay_set_hw(level);    // 只写 GPIO；UI 由 LVGL 任务的 relay_poll_ui 追
         s_blink_count++;
         vTaskDelay(pdMS_TO_TICKS(s_blink_ms ? s_blink_ms : 1));
     }
@@ -3456,6 +3482,7 @@ void original_loop() {
     if (wscan_state != WSCAN_IDLE) wscan_poll();
     rfmon_poll_ui();   // 内部自带 500ms 节流 + 屏判空，未建屏时开销≈0
     rfmon_log_tick();  // 未在监听时第一句就 return（1s 节流之后才取快照）
+    relay_poll_ui();   // 继电器 blink 的界面追帧（跨任务状态在这里同步）
     nrf_poll_ui();     // nRF24 嗅探屏：同样 500ms 节流 + 屏判空
     nrf_spectrum_tick(); // 频谱视图：只在 Spec 页可见时才画（150ms 节流）
     cc_poll_ui();        // CC1101 扫频屏：500ms 节流

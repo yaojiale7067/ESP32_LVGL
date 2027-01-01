@@ -70,4 +70,7 @@ void ui_destroy(void)
     ui_rfmon_screen_destroy();   // 同上
     ui_nrf_screen_destroy();     // 同上
     ui_cc_screen_destroy();      // 同上
+    ui_clock_screen_destroy();   // 同上（懒创建，没进过就是空操作）
+    ui_lan_screen_destroy();     // 同上
+    ui_sys_screen_destroy();     // 同上
 }

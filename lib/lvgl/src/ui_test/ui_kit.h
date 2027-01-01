@@ -73,6 +73,8 @@ void uik_set_geometry(int w, int h);
 #define UIK_ACCENT_MON     0xD65DB1   // RF Monitor：品红
 #define UIK_ACCENT_NRF     0xC8B83C   // nRF24：橄榄金
 #define UIK_ACCENT_CC      0x592E96   // CC1101：暗紫色（Sub-GHz 身份色）
+#define UIK_ACCENT_CLOCK   0x2F80ED   // Clock：湖蓝（与 WiFi 纯蓝 0a3ff0 拉开）
+#define UIK_ACCENT_LAN     0x7D9CE0   // LAN / Server：灰蓝（网络管理身份色）
 
 
 // ---------------- 字体 ----------------
